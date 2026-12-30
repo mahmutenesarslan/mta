@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Büro İş Takip</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https://script.google.com https://*.googleusercontent.com; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="İş Takip">
+<link rel="apple-touch-icon" href="simge-180.png">
+<link rel="icon" href="simge-192.png">
+<link rel="manifest" href="uygulama.webmanifest">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fff;color:#334;font:16px/1.5 system-ui,sans-serif}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
+#bekle{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}
+#bekle button{font:inherit;padding:10px 20px;border:0;border-radius:10px;background:#1E3A5F;color:#fff}
+@media(prefers-color-scheme:dark){html,body{background:#10151f;color:#dde}}
+</style>
+</head>
+<body>
+<div id="bekle"><span id="yazi">Yükleniyor…</span><button id="yeniden" hidden onclick="location.reload()">Yeniden dene</button></div>
+<script>
+// Bu sayfa yalnızca uygulamayı açar ve bu cihazın giriş anahtarını saklar. Büroya ait hiçbir bilgi içermez.
+(function () {
+  var ADRES = 'https://script.google.com/macros/s/AKfycbwA83EaP4Hzkh6OKgCmUZMzfgTWf-Cl8UDAKO9bc3ie86Fj1tnTMulAyFg8YurrBxLykw/exec';
+  var KAYNAK = /^https:\/\/n-[a-z0-9]+-0lu-script\.googleusercontent\.com$/, ANAHTAR = /^[0-9a-f]{64}$/, basladi = false;
+  function $(i) { return document.getElementById(i); }
+  if (window.top !== window) { $('yazi').textContent = 'Bu sayfa başka bir sitenin içinde açılmaz.'; return; }
+  function oku() { try { return localStorage.getItem('mta_oturum') || ''; } catch (e) { return ''; } }
+  function yaz(v) { try { if (ANAHTAR.test(v)) localStorage.setItem('mta_oturum', v); else localStorage.removeItem('mta_oturum'); } catch (e) { } }
+
+  var cerceve = document.createElement('iframe');
+  cerceve.title = 'Büro İş Takip';
+  /** Mesaj gerçekten bizim çerçevemizin içindeki sayfadan mı geliyor? Başka pencere, adresi benzese de anahtarı alamaz. */
+  function bizden(w) { for (var i = 0; i < 3 && w; i++) { if (w === cerceve.contentWindow) return true; if (w === w.parent) return false; w = w.parent; } return false; }
+
+  window.addEventListener('message', function (e) {
+    if (!KAYNAK.test(e.origin) || !bizden(e.source) || String(e.data).indexOf('MTA') !== 0) return;
+    var m; try { m = JSON.parse(String(e.data).slice(3)); } catch (x) { return; }
+    if (m.tur === 'merhaba') { basladi = true; e.source.postMessage('MTA' + JSON.stringify({ tur: 'merhaba', anahtar: oku() }), e.origin); }
+    else if (m.tur === 'anahtar') yaz(String(m.deger || ''));
+    else if (m.tur === 'yenile') location.reload();
+    else if (m.tur === 'tema') document.querySelector('meta[name="theme-color"]').content = m.deger === 'koyu' ? '#10151f' : '#ffffff';
+  });
+  cerceve.src = ADRES;
+  document.body.appendChild(cerceve);
+  setTimeout(function () { if (!basladi) { $('yazi').textContent = 'Uygulama açılmadı. İnternet bağlantını kontrol et.'; $('yeniden').hidden = false; cerceve.style.pointerEvents = navigator.onLine ? '' : 'none'; } }, 20000);
+})();
+</script>
+</body>
+</html>
